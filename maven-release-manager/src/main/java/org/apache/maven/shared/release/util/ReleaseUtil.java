@@ -148,7 +148,7 @@ public class ReleaseUtil {
         int parentLevels = Paths.get(releaseDescriptor.getPomFileName()).getNameCount() - 1;
 
         String url = releaseDescriptor.getScmSourceUrl();
-        // Git URLs identify the repository, not the directory containing the reactor's root POM.
+        // Preserve repository URLs for the Git SCM provider, regardless of the host or transport.
         if (!ScmUrlUtils.isValid(url) || !"git".equals(ScmUrlUtils.getProvider(url))) {
             url = realignScmUrl(parentLevels, url);
         }
