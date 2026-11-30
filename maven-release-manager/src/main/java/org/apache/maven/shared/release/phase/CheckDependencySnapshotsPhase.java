@@ -135,7 +135,7 @@ public class CheckDependencySnapshotsPhase extends AbstractReleasePhase {
             }
         }
 
-        Set<Artifact> dependencyArtifacts = project.getDependencyArtifacts();
+        Set<Artifact> dependencyArtifacts = ProjectArtifacts.getDirectDependencyArtifacts(project);
         usedSnapshotDependencies.addAll(checkDependencies(releaseDescriptor, artifactMap, dependencyArtifacts));
 
         // @todo check dependencyManagement
@@ -145,10 +145,10 @@ public class CheckDependencySnapshotsPhase extends AbstractReleasePhase {
 
         // @todo check pluginManagement
 
-        Set<Artifact> reportArtifacts = project.getReportArtifacts();
+        Set<Artifact> reportArtifacts = ProjectArtifacts.getReportPluginArtifacts(project);
         Set<Artifact> usedSnapshotReports = checkReports(releaseDescriptor, artifactMap, reportArtifacts);
 
-        Set<Artifact> extensionArtifacts = project.getExtensionArtifacts();
+        Set<Artifact> extensionArtifacts = ProjectArtifacts.getExtensionArtifacts(project);
         Set<Artifact> usedSnapshotExtensions = checkExtensions(releaseDescriptor, artifactMap, extensionArtifacts);
 
         // @todo check profiles
