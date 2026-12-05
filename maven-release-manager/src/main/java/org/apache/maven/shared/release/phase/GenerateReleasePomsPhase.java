@@ -458,7 +458,7 @@ public class GenerateReleasePomsPhase extends AbstractReleasePomsPhase implement
 
     private List<Dependency> createReleaseDependencies(ReleaseDescriptor releaseDescriptor, MavenProject project)
             throws ReleaseFailureException {
-        Set<Artifact> artifacts = project.getDependencyArtifacts();
+        Set<Artifact> artifacts = ProjectArtifacts.getDirectDependencyArtifacts(project);
 
         List<Dependency> releaseDependencies = null;
 
@@ -571,7 +571,7 @@ public class GenerateReleasePomsPhase extends AbstractReleasePomsPhase implement
             List<ReportPlugin> reportPlugins = reporting.getPlugins();
 
             if (reportPlugins != null) {
-                Map<String, Artifact> artifactsById = project.getReportArtifactMap();
+                Map<String, Artifact> artifactsById = ProjectArtifacts.getReportPluginArtifactMap(project);
 
                 releaseReportPlugins = new ArrayList<>();
 
@@ -607,11 +607,12 @@ public class GenerateReleasePomsPhase extends AbstractReleasePomsPhase implement
             List<Extension> extensions = build.getExtensions();
 
             if (extensions != null) {
+                Map<String, Artifact> extensionArtifacts = ProjectArtifacts.getExtensionArtifactMap(project);
                 releaseExtensions = new ArrayList<>();
 
                 for (Extension extension : extensions) {
                     String id = ArtifactUtils.versionlessKey(extension.getGroupId(), extension.getArtifactId());
-                    Artifact artifact = project.getExtensionArtifactMap().get(id);
+                    Artifact artifact = extensionArtifacts.get(id);
                     String version = getReleaseVersion(releaseDescriptor, artifact);
 
                     Extension releaseExtension = new Extension();

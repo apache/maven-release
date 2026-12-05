@@ -34,18 +34,19 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
+import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.ArtifactUtils;
-import org.apache.maven.artifact.factory.ArtifactFactory;
-import org.apache.maven.artifact.repository.ArtifactRepository;
-import org.apache.maven.artifact.repository.ArtifactRepositoryPolicy;
-import org.apache.maven.artifact.repository.MavenArtifactRepository;
-import org.apache.maven.artifact.repository.layout.ArtifactRepositoryLayout;
-import org.apache.maven.artifact.repository.layout.DefaultRepositoryLayout;
-import org.apache.maven.lifecycle.LifecycleExecutionException;
+import org.apache.maven.artifact.DefaultArtifact;
+import org.apache.maven.artifact.handler.manager.ArtifactHandlerManager;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
+import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Profile;
 import org.apache.maven.model.Repository;
 import org.apache.maven.project.DefaultProjectBuildingRequest;
@@ -55,7 +56,6 @@ import org.apache.maven.project.ProjectBuildingRequest;
 import org.apache.maven.project.ProjectBuildingRequest.RepositoryMerging;
 import org.apache.maven.project.ProjectBuildingResult;
 import org.apache.maven.project.ProjectSorter;
-import org.apache.maven.project.artifact.InvalidDependencyVersionException;
 import org.apache.maven.scm.manager.ScmManager;
 import org.apache.maven.shared.release.config.ReleaseDescriptorBuilder;
 import org.apache.maven.shared.release.scm.ScmTranslator;
@@ -68,6 +68,7 @@ import org.eclipse.aether.internal.impl.SimpleLocalRepositoryManagerFactory;
 import org.eclipse.aether.repository.LocalRepository;
 import org.eclipse.aether.repository.WorkspaceReader;
 import org.eclipse.aether.repository.WorkspaceRepository;
+import org.eclipse.aether.util.repository.ChainedLocalRepositoryManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.xmlunit.builder.DiffBuilder;
 import org.xmlunit.diff.Comparison;
@@ -97,13 +98,10 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
     @Inject
     protected ProjectBuilder projectBuilder;
 
-    protected ArtifactRepository localRepository;
+    protected File localRepository;
 
     @Inject
-    private ArtifactFactory artifactFactory;
-
-    @Inject
-    private ArtifactRepositoryLayout layout;
+    private ArtifactHandlerManager artifactHandlerManager;
 
     protected ScmManagerStub scmManager;
 
@@ -116,9 +114,7 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
 
     @BeforeEach
     void setupAbstractReleaseTestCase() throws Exception {
-        String localRepoPath =
-                getTestFile("target/local-repository").getAbsolutePath().replace('\\', '/');
-        localRepository = new MavenArtifactRepository("local", "file://" + localRepoPath, layout, null, null);
+        localRepository = getTestFile("target/local-repository");
     }
 
     protected Path getWorkingDirectory(String workingDir) {
@@ -176,13 +172,6 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
             projectFile = testCaseRootTo.resolve(Paths.get(executionRoot, "pom.xml"));
         }
 
-        List<ArtifactRepository> repos = Collections.singletonList(new MavenArtifactRepository(
-                "central",
-                getRemoteRepositoryURL(),
-                new DefaultRepositoryLayout(),
-                new ArtifactRepositoryPolicy(),
-                new ArtifactRepositoryPolicy()));
-
         Repository repository = new Repository();
         repository.setId("central");
         repository.setUrl(getRemoteRepositoryURL());
@@ -192,13 +181,17 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
         profile.addRepository(repository);
 
         ProjectBuildingRequest buildingRequest = new DefaultProjectBuildingRequest();
-        buildingRequest.setLocalRepository(localRepository);
-        buildingRequest.setRemoteRepositories(repos);
-        buildingRequest.setPluginArtifactRepositories(repos);
         buildingRequest.setRepositoryMerging(RepositoryMerging.REQUEST_DOMINANT);
         DefaultRepositorySystemSession repositorySession = new DefaultRepositorySystemSession();
-        repositorySession.setLocalRepositoryManager(new SimpleLocalRepositoryManagerFactory()
-                .newInstance(repositorySession, new LocalRepository(localRepository.getBasedir())));
+        SimpleLocalRepositoryManagerFactory localRepositoryManagerFactory = new SimpleLocalRepositoryManagerFactory();
+        // build extensions are resolved from the plugin repositories, which are those of the model: read them from
+        // a copy of the test repository as well, after the local repository (the resolver may write beside the
+        // snapshots it finds there)
+        repositorySession.setLocalRepositoryManager(new ChainedLocalRepositoryManager(
+                localRepositoryManagerFactory.newInstance(repositorySession, new LocalRepository(localRepository)),
+                Collections.singletonList(localRepositoryManagerFactory.newInstance(
+                        repositorySession, new LocalRepository(copyRemoteRepository()))),
+                true));
         buildingRequest.setRepositorySession(repositorySession);
         buildingRequest.addProfile(profile);
         buildingRequest.setActiveProfileIds(Collections.singletonList(profile.getId()));
@@ -223,27 +216,48 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
             MavenProject resolvedProject =
                     projectBuilder.build(project.getFile(), buildingRequest).getProject();
 
-            // from LifecycleDependencyResolver
-            if (resolvedProject.getDependencyArtifacts() == null) {
-                try {
-                    resolvedProject.setDependencyArtifacts(
-                            resolvedProject.createArtifacts(artifactFactory, null, null));
-                } catch (InvalidDependencyVersionException e) {
-                    throw new LifecycleExecutionException(e);
-                }
-            }
+            // from LifecycleDependencyResolver: the artifacts of the direct dependencies
+            Set<Artifact> directDependencyArtifacts = createDirectDependencyArtifacts(resolvedProject);
 
             // TODO .... understand why this is working ... :-)
-            // why projectBuilder doesn't resolve and set in proper way DependencyArtifacts and Artifacts
-            if (resolvedProject.getDependencyArtifacts().size()
+            // why projectBuilder doesn't resolve and set in proper way the project's artifacts
+            if (directDependencyArtifacts.size()
                             >= resolvedProject.getArtifacts().size()
-                    && resolvedProject.getDependencyArtifacts().stream().noneMatch(a -> a.getVersion() == null)) {
-                resolvedProject.setArtifacts(resolvedProject.getDependencyArtifacts());
+                    && directDependencyArtifacts.stream().noneMatch(a -> a.getVersion() == null)) {
+                resolvedProject.setArtifacts(directDependencyArtifacts);
             }
 
             resolvedProjects.add(resolvedProject);
         }
         return resolvedProjects;
+    }
+
+    /**
+     * Creates an artifact for each dependency declared in the project's model, as Maven 3 creates the direct
+     * dependency artifacts of a project.
+     *
+     * @param project the project
+     * @return the artifacts of the project's direct dependencies, in declaration order
+     * @throws InvalidVersionSpecificationException if a dependency version is not a valid version specification
+     */
+    private Set<Artifact> createDirectDependencyArtifacts(MavenProject project)
+            throws InvalidVersionSpecificationException {
+        Set<Artifact> artifacts = new LinkedHashSet<>();
+        for (Dependency dependency : project.getDependencies()) {
+            if (dependency.getVersion() == null) {
+                continue;
+            }
+            artifacts.add(new DefaultArtifact(
+                    dependency.getGroupId(),
+                    dependency.getArtifactId(),
+                    VersionRange.createFromVersionSpec(dependency.getVersion()),
+                    dependency.getScope(),
+                    dependency.getType(),
+                    dependency.getClassifier(),
+                    artifactHandlerManager.getArtifactHandler(dependency.getType()),
+                    dependency.isOptional()));
+        }
+        return artifacts;
     }
 
     protected static Map<String, MavenProject> getProjectsAsMap(List<MavenProject> reactorProjects) {
@@ -337,6 +351,21 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
         sb.append(diff.toString());
 
         assertFalse(diff.hasDifferences(), sb.toString());
+    }
+
+    private File copyRemoteRepository() throws IOException {
+        Path from = getTestFile("src/test/remote-repository").toPath();
+        Path to = getTestFile("target/remote-repository").toPath();
+        Files.walkFileTree(from, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                Path target = to.resolve(from.relativize(file));
+                Files.createDirectories(target.getParent());
+                Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        return to.toFile();
     }
 
     private String getRemoteRepositoryURL() throws IOException {
