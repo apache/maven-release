@@ -26,6 +26,7 @@ import java.util.Set;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.ArtifactUtils;
 import org.apache.maven.artifact.DefaultArtifact;
+import org.apache.maven.artifact.handler.ArtifactHandler;
 import org.apache.maven.artifact.handler.DefaultArtifactHandler;
 import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
 import org.apache.maven.artifact.versioning.VersionRange;
@@ -144,8 +145,24 @@ final class ProjectArtifacts {
 
     private static Artifact createArtifact(
             String groupId, String artifactId, VersionRange versionRange, String scope, String type) {
-        return new DefaultArtifact(
-                groupId, artifactId, versionRange, scope, type, null, new DefaultArtifactHandler(type));
+        return new DefaultArtifact(groupId, artifactId, versionRange, scope, type, null, artifactHandler(type));
+    }
+
+    /**
+     * An artifact handler for {@code type} with the settings of the handler Maven 3 registers for it: a
+     * {@code maven-plugin} or {@code jar} artifact is a Java {@code jar} on the classpath.
+     *
+     * @param type the artifact type
+     * @return the artifact handler, never {@code null}
+     */
+    static ArtifactHandler artifactHandler(String type) {
+        DefaultArtifactHandler handler = new DefaultArtifactHandler(type);
+        if ("maven-plugin".equals(type) || "jar".equals(type)) {
+            handler.setExtension("jar");
+            handler.setLanguage("java");
+            handler.setAddedToClasspath(true);
+        }
+        return handler;
     }
 
     private static boolean isEmpty(String value) {

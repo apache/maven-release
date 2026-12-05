@@ -90,6 +90,8 @@ class ProjectArtifactsTest {
         Artifact snapshot = artifacts.get("groupId:versioned-report");
         assertEquals("1.0-SNAPSHOT", snapshot.getVersion());
         assertEquals("maven-plugin", snapshot.getType());
+        assertEquals("jar", snapshot.getArtifactHandler().getExtension());
+        assertTrue(snapshot.getArtifactHandler().isAddedToClasspath());
         assertTrue(snapshot.isSnapshot());
         assertEquals("RELEASE", artifacts.get("groupId:unversioned-report").getVersion());
     }
@@ -116,6 +118,7 @@ class ProjectArtifactsTest {
         Artifact snapshot = artifacts.get("groupId:versioned-extension");
         assertEquals("1.0-SNAPSHOT", snapshot.getVersion());
         assertEquals("jar", snapshot.getType());
+        assertEquals("jar", snapshot.getArtifactHandler().getExtension());
         assertEquals("RELEASE", artifacts.get("groupId:unversioned-extension").getVersion());
     }
 
