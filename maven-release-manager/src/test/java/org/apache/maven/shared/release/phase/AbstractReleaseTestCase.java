@@ -89,10 +89,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * @author <a href="mailto:brett@apache.org">Brett Porter</a>
  */
 public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration {
-    private static final DocumentBuilderFactory DOCUMENT_BUILDER_FACTORY = DocumentBuilderFactoryConfigurer.builder()
-            // .withDTDParsingDisabled()
-            .build()
-            .configure(DocumentBuilderFactory.newInstance());
+    private static final DocumentBuilderFactory DOCUMENT_BUILDER_FACTORY =
+            DocumentBuilderFactoryConfigurer.DefaultWithDTDParsing.configure(DocumentBuilderFactory.newInstance());
 
     @Inject
     protected ProjectBuilder projectBuilder;
