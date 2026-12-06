@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.ArtifactUtils;
 import org.apache.maven.model.Build;
@@ -794,7 +795,7 @@ public abstract class AbstractRewritePomsPhase extends AbstractReleasePhase impl
         if (i == 0 || urlPath.indexOf(trunkPath.substring(i)) < 0) {
             return tagPath;
         } else {
-            return StringUtils.replace(urlPath, trunkPath.substring(i), tagPath.substring(i));
+            return Strings.CS.replace(urlPath, trunkPath.substring(i), tagPath.substring(i));
         }
     }
 
