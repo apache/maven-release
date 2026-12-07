@@ -303,9 +303,6 @@ under the License.
           <artifactId>apache-rat-plugin</artifactId>
           <configuration>
             <inputExcludes combine.children="append">
-              <exclude>.repository</exclude>
-              <exclude>**/*.iml</exclude>
-              <exclude>**/target/**</exclude>
               <exclude>**/.gitattributes</exclude>
               <!-- binary fixtures of the test remote repository -->
               <exclude>**/src/test/remote-repository/**</exclude>
