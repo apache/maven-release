@@ -28,6 +28,7 @@ import java.io.Writer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -465,7 +466,7 @@ public class GenerateReleasePomsPhase extends AbstractReleasePomsPhase implement
         if (artifacts != null) {
             // make dependency order deterministic for tests (related to MNG-1412)
             List<Artifact> orderedArtifacts = new ArrayList<>(artifacts);
-            Collections.sort(orderedArtifacts);
+            orderedArtifacts.sort(Comparator.naturalOrder());
 
             releaseDependencies = new ArrayList<>();
 
