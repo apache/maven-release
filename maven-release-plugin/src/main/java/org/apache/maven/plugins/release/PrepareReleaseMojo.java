@@ -20,9 +20,9 @@ package org.apache.maven.plugins.release;
 
 import javax.inject.Inject;
 
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.Arrays;
 
 import org.apache.maven.plugin.MojoExecutionException;
@@ -485,7 +485,7 @@ public class PrepareReleaseMojo extends AbstractScmReadWriteReleaseMojo {
     private String getLineSeparatorFromPom() throws MojoExecutionException {
         char current;
         String lineSeparator = "";
-        try (InputStream is = new FileInputStream(this.project.getFile())) {
+        try (InputStream is = Files.newInputStream(this.project.getFile().toPath())) {
             while (is.available() > 0) {
                 current = (char) is.read();
                 if ((current == '\n') || (current == '\r')) {

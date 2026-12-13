@@ -24,7 +24,7 @@ import javax.inject.Singleton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -319,7 +319,7 @@ public class CheckDependencySnapshotsPhase extends AbstractReleasePhase {
     private void printSnapshotDependencies(Set<Artifact> snapshotsSet, StringBuilder message) {
         List<Artifact> snapshotsList = new ArrayList<>(snapshotsSet);
 
-        Collections.sort(snapshotsList);
+        snapshotsList.sort(Comparator.naturalOrder());
 
         for (Artifact artifact : snapshotsList) {
             message.append("    ");
