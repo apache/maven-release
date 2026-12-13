@@ -64,6 +64,7 @@ import org.apache.maven.shared.release.stubs.ScmManagerStub;
 import org.codehaus.plexus.PlexusContainer;
 import org.codehaus.plexus.testing.PlexusTestConfiguration;
 import org.eclipse.aether.DefaultRepositorySystemSession;
+import org.eclipse.aether.artifact.Artifact;
 import org.eclipse.aether.internal.impl.SimpleLocalRepositoryManagerFactory;
 import org.eclipse.aether.repository.LocalRepository;
 import org.eclipse.aether.repository.WorkspaceReader;
@@ -369,7 +370,7 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
         }
 
         @Override
-        public List<String> findVersions(org.eclipse.aether.artifact.Artifact artifact) {
+        public List<String> findVersions(Artifact artifact) {
             for (MavenProject mavenProject : reactorProjects) {
                 if (Objects.equals(
                         artifact.toString(), mavenProject.getArtifact().toString())) {
@@ -380,7 +381,7 @@ public abstract class AbstractReleaseTestCase implements PlexusTestConfiguration
         }
 
         @Override
-        public File findArtifact(org.eclipse.aether.artifact.Artifact artifact) {
+        public File findArtifact(Artifact artifact) {
             for (MavenProject mavenProject : reactorProjects) {
                 String pom = mavenProject.getGroupId() + ':' + mavenProject.getArtifactId() + ":pom:"
                         + mavenProject.getVersion();
