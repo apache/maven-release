@@ -94,7 +94,7 @@ under the License.
     <!-- the name maven-parent 50 and older read; remove with the parent update -->
     <versions.junit5>${versions.junit}</versions.junit5>
     <scmVersion>2.2.1</scmVersion>
-    <minaSshdVersion>2.20.1</minaSshdVersion>
+    <minaSshdVersion>2.21.0</minaSshdVersion>
     <mavenVersion>3.9.16</mavenVersion>
     <resolverVersion>1.9.27</resolverVersion>
     <wagonVersion>3.5.3</wagonVersion>
