@@ -23,11 +23,7 @@ Contributing to [Apache Maven Release (Plugin)](https://maven.apache.org/maven-r
 [![GitHub Actions Status](https://github.com/apache/maven-release/actions/workflows/maven-verify.yml/badge.svg)][build]
 
 
-You have found a bug, or you have an idea for a cool new feature? Contributing
-code is a great way to give something back to the open source community. Before
-you dig right into the code, there are a few guidelines that we need
-contributors to follow so that we can have a chance of keeping on top of
-things.
+See [AGENTS.md](AGENTS.md) for project-specific regression checks.
 
 Getting Started
 ---------------
