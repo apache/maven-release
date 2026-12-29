@@ -673,6 +673,44 @@ class DefaultReleaseManagerTest {
         assertTrue(((ReleasePhaseStub) phaseRollbackPhase1).isExecuted(), "rollbackPhase1 executed");
     }
 
+    // MRELEASE-1157
+    @Test
+    void testRollbackCommentNotOverriddenByStoredDefault() throws Exception {
+        String storedDefault = new ReleaseDescriptorBuilder().build().getScmRollbackCommitComment();
+
+        assertEquals("custom", rollbackWithStoredComment("custom", storedDefault));
+    }
+
+    // MRELEASE-1157
+    @Test
+    void testRollbackBlankCommentUsesStoredDefault() throws Exception {
+        String storedDefault = new ReleaseDescriptorBuilder().build().getScmRollbackCommitComment();
+
+        assertEquals(storedDefault, rollbackWithStoredComment("", storedDefault));
+    }
+
+    // MRELEASE-1157
+    @Test
+    void testRollbackKeepsStoredCustomComment() throws Exception {
+        assertEquals("stored", rollbackWithStoredComment("custom", "stored"));
+    }
+
+    private String rollbackWithStoredComment(String comment, String storedComment) throws Exception {
+        ReleaseDescriptorBuilder builder = new ReleaseDescriptorBuilder();
+        builder.setScmRollbackCommitComment(comment);
+
+        ReleaseDescriptorStore configStoreMock = mock(ReleaseDescriptorStore.class);
+        when(configStoreMock.read(builder)).thenAnswer(i -> builder.setScmRollbackCommitComment(storedComment));
+        ((DefaultReleaseManager) releaseManagerTest).setConfigStore(configStoreMock);
+
+        ReleaseRollbackRequest rollbackRequest = new ReleaseRollbackRequest();
+        rollbackRequest.setReleaseDescriptorBuilder(builder);
+
+        releaseManagerTest.rollback(rollbackRequest);
+
+        return builder.build().getScmRollbackCommitComment();
+    }
+
     // MRELEASE-765
     @Test
     void testUpdateVersionsCall() throws Exception {
