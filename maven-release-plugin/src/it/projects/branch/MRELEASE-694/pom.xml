@@ -39,6 +39,7 @@ under the License.
           <autoVersionSubmodules>true</autoVersionSubmodules>
           <updateBranchVersions>true</updateBranchVersions>
           <updateWorkingCopyVersions>true</updateWorkingCopyVersions>
+          <scmDevelopmentCommitComment>Custom next development version</scmDevelopmentCommitComment>
           <updateDependencies>true</updateDependencies>
           <pushChanges>true</pushChanges>
           <remoteTagging>false</remoteTagging>
