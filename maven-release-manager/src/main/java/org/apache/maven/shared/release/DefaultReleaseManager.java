@@ -32,6 +32,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.maven.shared.release.config.ReleaseDescriptor;
 import org.apache.maven.shared.release.config.ReleaseDescriptorBuilder;
 import org.apache.maven.shared.release.config.ReleaseDescriptorBuilder.BuilderReleaseDescriptor;
@@ -216,8 +217,21 @@ public class DefaultReleaseManager implements ReleaseManager {
     @Override
     public void rollback(ReleaseRollbackRequest rollbackRequest)
             throws ReleaseExecutionException, ReleaseFailureException {
-        ReleaseDescriptor releaseDescriptor =
-                loadReleaseDescriptor(rollbackRequest.getReleaseDescriptorBuilder(), null);
+        // MRELEASE-1157: prepare has no rollback comment parameter and stores the default one,
+        // which must not replace the configured comment
+        String rollbackComment =
+                rollbackRequest.getReleaseDescriptorBuilder().build().getScmRollbackCommitComment();
+        String defaultRollbackComment = new ReleaseDescriptorBuilder().build().getScmRollbackCommitComment();
+
+        ReleaseDescriptorBuilder builder =
+                loadReleaseDescriptorBuilder(rollbackRequest.getReleaseDescriptorBuilder(), null);
+
+        if (StringUtils.isNotBlank(rollbackComment)
+                && defaultRollbackComment.equals(builder.build().getScmRollbackCommitComment())) {
+            builder.setScmRollbackCommitComment(rollbackComment);
+        }
+
+        ReleaseDescriptor releaseDescriptor = ReleaseUtils.buildReleaseDescriptor(builder);
 
         Strategy releaseStrategy = getStrategy(releaseDescriptor.getReleaseStrategyId());
 
