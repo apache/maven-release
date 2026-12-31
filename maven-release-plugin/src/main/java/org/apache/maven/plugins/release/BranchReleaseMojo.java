@@ -157,6 +157,15 @@ public class BranchReleaseMojo extends AbstractScmReadWriteReleaseMojo {
     private boolean addSchema;
 
     /**
+     * SCM commit comment for updating the working copy to the next development version.
+     * Supports the same interpolation as the development commit comment of prepare.
+     */
+    @Parameter(
+            defaultValue = "@{prefix} prepare for next development iteration",
+            property = "scmDevelopmentCommitComment")
+    private String scmDevelopmentCommitComment = "@{prefix} prepare for next development iteration";
+
+    /**
      * Currently only implemented with svn scm. Enable a workaround to prevent issue
      * due to svn client > 1.5.0 (https://issues.apache.org/jira/browse/SCM-406)
      *
@@ -289,6 +298,7 @@ public class BranchReleaseMojo extends AbstractScmReadWriteReleaseMojo {
         }
         config.setProjectNamingPolicyId(projectBranchNamingPolicyId);
         config.setScmBranchCommitComment(scmBranchCommitComment);
+        config.setScmDevelopmentCommitComment(scmDevelopmentCommitComment);
         config.setPinExternals(pinExternals);
 
         if (checkModificationExcludeList != null) {
