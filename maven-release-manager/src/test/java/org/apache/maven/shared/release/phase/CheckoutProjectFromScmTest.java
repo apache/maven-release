@@ -22,10 +22,12 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.scm.CommandParameter;
+import org.apache.maven.scm.CommandParameters;
 import org.apache.maven.scm.ScmFileSet;
 import org.apache.maven.scm.ScmTag;
 import org.apache.maven.scm.command.checkout.CheckOutScmResult;
@@ -35,6 +37,7 @@ import org.apache.maven.scm.provider.svn.repository.SvnScmProviderRepository;
 import org.apache.maven.scm.repository.ScmRepository;
 import org.apache.maven.scm.repository.ScmRepositoryException;
 import org.apache.maven.shared.release.ReleaseExecutionException;
+import org.apache.maven.shared.release.config.ReleaseDescriptor;
 import org.apache.maven.shared.release.config.ReleaseDescriptorBuilder;
 import org.apache.maven.shared.release.config.ReleaseUtils;
 import org.apache.maven.shared.release.env.DefaultReleaseEnvironment;
@@ -46,6 +49,7 @@ import static org.codehaus.plexus.testing.PlexusExtension.getTestFile;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -104,6 +108,37 @@ class CheckoutProjectFromScmTest extends AbstractReleaseTestCase {
                         argThat(new IsScmTagEquals(new ScmTag("release-label"))),
                         argThat(new HasCommandParameter(CommandParameter.SHALLOW, true)));
         verifyNoMoreInteractions(scmProviderMock);
+    }
+
+    @Test
+    void testExecuteWithoutPom() throws Exception {
+        // prepare
+        ReleaseDescriptorBuilder builder = new ReleaseDescriptorBuilder();
+        File checkoutDirectory = getTestFile("target/checkout-test/without-pom");
+        builder.setCheckoutDirectory(checkoutDirectory.getAbsolutePath());
+        builder.setWorkingDirectory(getTestFile("target").getAbsolutePath());
+        String sourceUrl = "file://localhost/tmp/scm-repo/tags/release-label";
+        String scmUrl = "scm:svn:" + sourceUrl;
+        builder.setScmSourceUrl(scmUrl);
+
+        ScmProvider scmProviderMock = mock(ScmProvider.class);
+        ScmRepository repository = new ScmRepository("svn", new SvnScmProviderRepository(sourceUrl));
+        when(scmProviderMock.checkOut(eq(repository), any(ScmFileSet.class), any(), any(CommandParameters.class)))
+                .thenReturn(new CheckOutScmResult("", null));
+
+        scmManager.setScmProvider(scmProviderMock);
+        scmManager.addScmRepositoryForUrl(scmUrl, repository);
+
+        // the stub project, which is used by Maven if there is no POM, has no base directory
+        MavenProject stubProject = new MavenProject();
+        assertNull(stubProject.getBasedir());
+
+        // execute
+        ReleaseDescriptor releaseDescriptor = ReleaseUtils.buildReleaseDescriptor(builder);
+        phase.execute(releaseDescriptor, new DefaultReleaseEnvironment(), Collections.singletonList(stubProject));
+
+        // verify
+        assertEquals("", releaseDescriptor.getScmRelativePathProjectDirectory());
     }
 
     @Test

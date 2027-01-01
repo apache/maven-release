@@ -31,6 +31,7 @@ import org.apache.maven.api.plugin.testing.MojoTest;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.model.Build;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.project.MavenProject;
@@ -46,6 +47,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.apache.maven.api.plugin.testing.MojoExtension.setVariableValueToObject;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -112,6 +114,52 @@ class PerformReleaseMojoTest {
         assertEquals("deploy site-deploy", releaseDescriptor.getPerformGoals());
 
         verifyNoMoreInteractions(releaseManagerMock);
+    }
+
+    @Test
+    @Basedir("/mojos/perform")
+    @InjectMojo(goal = "perform", pom = "perform.xml")
+    void testPerformWithoutPomUsesCurrentDirectory(PerformReleaseMojo mojo) throws Exception {
+        File currentDirectory = new File("target/without-pom").getAbsoluteFile();
+        prepareStubProject(mojo, currentDirectory);
+        setVariableValueToObject(
+                mojo, "workingDirectory", new File(currentDirectory, "${project.basedir}/target/checkout"));
+
+        mojo.execute();
+
+        ReleaseDescriptorBuilder.BuilderReleaseDescriptor releaseDescriptor = getPerformedReleaseDescriptor();
+        assertEquals(currentDirectory.getPath(), releaseDescriptor.getWorkingDirectory());
+        assertEquals(new File(currentDirectory, "target/checkout").getPath(), releaseDescriptor.getCheckoutDirectory());
+    }
+
+    @Test
+    @Basedir("/mojos/perform")
+    @InjectMojo(goal = "perform", pom = "perform.xml")
+    void testPerformWithoutPomKeepsConfiguredCheckoutDirectory(PerformReleaseMojo mojo) throws Exception {
+        File currentDirectory = new File("target/without-pom").getAbsoluteFile();
+        File checkoutDirectory = new File("target/other-checkout").getAbsoluteFile();
+        prepareStubProject(mojo, currentDirectory);
+        setVariableValueToObject(mojo, "workingDirectory", checkoutDirectory);
+
+        mojo.execute();
+
+        assertEquals(
+                checkoutDirectory.getPath(), getPerformedReleaseDescriptor().getCheckoutDirectory());
+    }
+
+    /** Simulates the stub project which is used by Maven if there is no POM. */
+    private void prepareStubProject(PerformReleaseMojo mojo, File currentDirectory) throws Exception {
+        Build build = new Build();
+        build.setDirectory("${project.basedir}/target");
+        when(mavenProject.getBasedir()).thenReturn(null);
+        when(mavenProject.getBuild()).thenReturn(build);
+        mojo.setBasedir(currentDirectory);
+    }
+
+    private ReleaseDescriptorBuilder.BuilderReleaseDescriptor getPerformedReleaseDescriptor() throws Exception {
+        ArgumentCaptor<ReleasePerformRequest> argument = ArgumentCaptor.forClass(ReleasePerformRequest.class);
+        verify(releaseManagerMock).perform(argument.capture());
+        return argument.getValue().getReleaseDescriptorBuilder().build();
     }
 
     @Test
