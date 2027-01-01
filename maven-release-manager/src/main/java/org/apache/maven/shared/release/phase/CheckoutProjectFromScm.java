@@ -211,10 +211,15 @@ public class CheckoutProjectFromScm extends AbstractReleasePhase {
             Path workingDirectory = Paths.get(releaseDescriptor.getWorkingDirectory());
 
             Path rootProjectBasedir;
-            try {
-                rootProjectBasedir = rootProject.getBasedir().toPath().toRealPath(LinkOption.NOFOLLOW_LINKS);
-            } catch (IOException e) {
-                throw new ReleaseExecutionException(e.getMessage(), e);
+            if (rootProject.getBasedir() == null) {
+                // without a POM, Maven uses a stub project which has no base directory
+                rootProjectBasedir = workingDirectory;
+            } else {
+                try {
+                    rootProjectBasedir = rootProject.getBasedir().toPath().toRealPath(LinkOption.NOFOLLOW_LINKS);
+                } catch (IOException e) {
+                    throw new ReleaseExecutionException(e.getMessage(), e);
+                }
             }
 
             scmRelativePathProjectDirectory =

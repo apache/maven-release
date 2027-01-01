@@ -145,7 +145,8 @@ public abstract class AbstractReleaseMojo extends AbstractMojo {
 
         descriptor.setInteractive(settings.isInteractiveMode());
 
-        Path workingDirectory = getCommonBasedir(reactorProjects);
+        // without a POM, Maven uses a stub project which has no base directory
+        Path workingDirectory = project.getBasedir() == null ? basedir.toPath() : getCommonBasedir(reactorProjects);
         descriptor.setWorkingDirectory(workingDirectory.toFile().getAbsolutePath());
 
         Path rootBasedir = basedir.toPath();

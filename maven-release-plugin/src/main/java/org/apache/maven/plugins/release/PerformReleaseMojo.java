@@ -148,7 +148,7 @@ public class PerformReleaseMojo extends AbstractScmReadReleaseMojo {
 
             releaseDescriptor.setLocalCheckout(localCheckout);
 
-            releaseDescriptor.setCheckoutDirectory(workingDirectory.getAbsolutePath());
+            releaseDescriptor.setCheckoutDirectory(getCheckoutDirectory().getAbsolutePath());
             releaseDescriptor.setUseReleaseProfile(useReleaseProfile);
 
             createGoals();
@@ -167,6 +167,17 @@ public class PerformReleaseMojo extends AbstractScmReadReleaseMojo {
         } catch (ReleaseFailureException e) {
             throw new MojoFailureException(e.getMessage(), e);
         }
+    }
+
+    private File getCheckoutDirectory() {
+        if (project.getBasedir() == null) {
+            // without a POM, Maven uses a stub project whose build directory contains an unresolved ${project.basedir}
+            File unresolvedDefault = new File(project.getBuild().getDirectory(), "checkout");
+            if (workingDirectory.toPath().endsWith(unresolvedDefault.toPath())) {
+                return new File(getBasedir(), "target/checkout");
+            }
+        }
+        return workingDirectory;
     }
 
     /** Just here so it may be overridden by StageReleaseMojo. */
